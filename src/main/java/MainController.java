@@ -1,9 +1,13 @@
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuItem;
-import java.util.List;
 import se.michaelthelin.spotify.SpotifyApi;
 
 public class MainController {
@@ -14,8 +18,11 @@ public class MainController {
     @FXML private ListView<TrackItem> song_list;
     @FXML private ListView<String> data_list;
     @FXML private MenuItem linkSpotify;
+    @FXML private MenuItem toggleRepeatsItem;
 
     private SpotifyDataService dataService;
+    private final Set<String> recommendedHistory = new HashSet<>();
+    private boolean allowRepeats = false;
 
     @FXML
     private void initialize() {
@@ -23,7 +30,7 @@ public class MainController {
         playlist_title.setText("Select a playlist");
         song_title.setText("Song details");
 
-        // When user clicks a playlist, load its tracks into song_list
+        // Load tracks when a playlist is selected
         playlist_list.getSelectionModel().selectedItemProperty().addListener((obs, old, sel) -> {
             if (sel == null || dataService == null) return;
 
@@ -33,6 +40,9 @@ public class MainController {
 
             new Thread(() -> {
                 List<TrackItem> tracks = dataService.getPlaylistTracks(sel.id());
+                for (TrackItem t : tracks) {
+                    recommendedHistory.add(t.id()); // Avoid recommending songs already in this playlist
+                }
                 Platform.runLater(() -> {
                     playlist_title.setText(sel.name() + " (" + tracks.size() + " songs)");
                     song_list.getItems().setAll(tracks);
@@ -40,7 +50,7 @@ public class MainController {
             }).start();
         });
 
-        // When user clicks a song, show its details in data_list
+        // Show song details when a track is selected
         song_list.getSelectionModel().selectedItemProperty().addListener((obs, old, track) -> {
             if (track == null) return;
 
@@ -81,6 +91,56 @@ public class MainController {
                     linkSpotify.setDisable(false);
                 });
             }
+        }).start();
+    }
+
+    @FXML
+    private void onToggleRepeats() {
+        allowRepeats = !allowRepeats;
+        toggleRepeatsItem.setText("Allow Repeats (Currently: " + (allowRepeats ? "ON" : "OFF") + ")");
+    }
+
+    @FXML
+    private void onRecommendFromPlaylist() {
+        if (dataService == null || song_list.getItems().isEmpty()) {
+            song_title.setText("Select a playlist first");
+            return;
+        }
+        List<TrackItem> seeds = new ArrayList<>(song_list.getItems());
+        runRecommendationMode("Playlist Mode", seeds);
+    }
+
+    @FXML
+    private void onRecommendFromRecent() {
+        if (dataService == null) {
+            song_title.setText("Link Spotify first");
+            return;
+        }
+        song_title.setText("Loading recent history...");
+        new Thread(() -> {
+            List<TrackItem> recentSeeds = dataService.getRecentlyPlayedTracks();
+            for (TrackItem t : recentSeeds) {
+                recommendedHistory.add(t.id());
+            }
+            runRecommendationMode("Recently Played Mode", recentSeeds);
+        }).start();
+    }
+
+    private void runRecommendationMode(String modeLabel, List<TrackItem> seeds) {
+        Platform.runLater(() -> song_title.setText("Generating (" + modeLabel + ")..."));
+        new Thread(() -> {
+            List<TrackItem> recs = dataService.getRecommendations(seeds, recommendedHistory, allowRepeats);
+            Platform.runLater(() -> {
+                song_title.setText(modeLabel + " (" + recs.size() + " new)");
+                data_list.getItems().clear();
+                if (recs.isEmpty()) {
+                    data_list.getItems().add("No new songs found (duplicates filtered).");
+                } else {
+                    for (TrackItem t : recs) {
+                        data_list.getItems().add(t.name() + " - " + t.artists() + " (" + t.album() + ")");
+                    }
+                }
+            });
         }).start();
     }
 

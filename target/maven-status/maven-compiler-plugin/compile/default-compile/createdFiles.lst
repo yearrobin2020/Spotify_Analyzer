@@ -6,6 +6,5 @@ App.class
 TrackItem.class
 MainController.class
 RegisterController.class
-MainController$TrackItem.class
 SpotifyApiHandler.class
 LoginController.class

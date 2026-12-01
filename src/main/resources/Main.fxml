@@ -65,13 +65,21 @@
          <menus>
             <Menu mnemonicParsing="false" text="File">
                <items>
-               <MenuItem fx:id="linkSpotify" mnemonicParsing="false" onAction="#onLinkSpotify" text="Link Spotify Account" /><MenuItem mnemonicParsing="false" onAction="#onClose" text="Close" /></items>
+                  <MenuItem fx:id="linkSpotify" mnemonicParsing="false" onAction="#onLinkSpotify" text="Link Spotify Account" />
+                  <MenuItem mnemonicParsing="false" onAction="#onClose" text="Close" />
+               </items>
             </Menu>
-            <Menu mnemonicParsing="false" text="Edit">
-               <items><MenuItem mnemonicParsing="false" text="Delete" /></items>
+            <Menu mnemonicParsing="false" text="Discover">
+               <items>
+                  <MenuItem mnemonicParsing="false" onAction="#onRecommendFromPlaylist" text="Mode: Recommend from Selected Playlist" />
+                  <MenuItem mnemonicParsing="false" onAction="#onRecommendFromRecent" text="Mode: Recommend from Recently Played" />
+                  <MenuItem fx:id="toggleRepeatsItem" mnemonicParsing="false" onAction="#onToggleRepeats" text="Allow Repeats (Currently: OFF)" />
+               </items>
             </Menu>
             <Menu mnemonicParsing="false" text="Help">
-               <items><MenuItem mnemonicParsing="false" text="About" /></items>
+               <items>
+                  <MenuItem mnemonicParsing="false" text="About" />
+               </items>
             </Menu>
          </menus>
       </MenuBar>
